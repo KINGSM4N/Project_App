@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.projectapp.data.local.UserPreferences
+import com.example.projectapp.worker.ReminderScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -55,8 +56,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun toggleNotif(option: NotifOption) {
         viewModelScope.launch {
-            val isOn = option in _uiState.value.enabledNotifs
-            prefs.setToggle(option.name, !isOn)
+            val newValue = option !in _uiState.value.enabledNotifs
+            prefs.setToggle(option.name, newValue)
+
+            if (option == NotifOption.REMINDERS) {
+                val context = getApplication<Application>()
+                if (newValue) ReminderScheduler.schedule(context)
+                else ReminderScheduler.cancel(context)
+            }
         }
     }
 

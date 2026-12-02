@@ -1,5 +1,10 @@
 package com.example.projectapp.ui.screens.settings
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -16,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -25,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.example.projectapp.ui.screens.home.HomeBottomBar
 import com.example.projectapp.ui.theme.*
 import com.example.projectapp.viewmodel.NotifOption
@@ -153,7 +160,31 @@ fun NotificationSettingsScreen(
     onTabSelected: (Int) -> Unit
 ) {
     val state by viewModel.uiState.collectAsState()
-    NotificationSettingsContent(state, viewModel::toggleNotif, onBack, onTabSelected)
+    val context = LocalContext.current
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) viewModel.toggleNotif(NotifOption.REMINDERS)
+    }
+
+    val onToggle: (NotifOption) -> Unit = { option ->
+        val turningOn = option !in state.enabledNotifs
+        val needPermission = option == NotifOption.REMINDERS &&
+                turningOn &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(
+                    context, Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED
+
+        if (needPermission) {
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            viewModel.toggleNotif(option)
+        }
+    }
+
+    NotificationSettingsContent(state, onToggle, onBack, onTabSelected)
 }
 
 @Composable
