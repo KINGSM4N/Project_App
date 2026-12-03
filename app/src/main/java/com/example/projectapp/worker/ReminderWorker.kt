@@ -12,7 +12,6 @@ import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.projectapp.MainActivity
-import android.graphics.BitmapFactory
 import com.example.projectapp.R
 
 class ReminderWorker(
@@ -38,13 +37,10 @@ class ReminderWorker(
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val largeIcon = BitmapFactory.decodeResource(applicationContext.resources, R.drawable.logo)
-
         val notification = NotificationCompat.Builder(
             applicationContext, NotificationHelper.CHANNEL_ID
         )
             .setSmallIcon(R.drawable.ic_stat_name)
-            .setLargeIcon(largeIcon)
             .setContentText("Time to eat! Open FoodTracker and cook something new")
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
